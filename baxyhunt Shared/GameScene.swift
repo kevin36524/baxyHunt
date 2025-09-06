@@ -48,7 +48,8 @@ class AbacusBead: SKShapeNode {
     }
     
     private func updateAppearance() {
-        alpha = isActive ? 1.0 : 0.3
+        // Keep solid color - no transparency changes
+        alpha = 1.0
         
         // Visual positioning for active/inactive state
         if isHeaven {
@@ -138,7 +139,7 @@ class AbacusColumn {
         let baseY: CGFloat = rodNode.position.y + 80
         let targetY: CGFloat = heavenBead.isActive ? baseY - 15 : baseY + 15
         
-        let moveAction = SKAction.moveTo(y: targetY, duration: 0.2)
+        let moveAction = SKAction.moveTo(y: targetY, duration: 0.1)
         moveAction.timingMode = .easeOut
         heavenBead.run(moveAction)
     }
@@ -152,7 +153,7 @@ class AbacusColumn {
             let baseY: CGFloat = rodNode.position.y - 20 - CGFloat(index * 28)
             let targetY: CGFloat = bead.isActive ? baseY + 10 : baseY - 10
             
-            let moveAction = SKAction.moveTo(y: targetY, duration: 0.2)
+            let moveAction = SKAction.moveTo(y: targetY, duration: 0.1)
             moveAction.timingMode = .easeOut
             bead.run(moveAction)
         }
@@ -271,28 +272,11 @@ extension GameScene {
         
         print("Bead touched - Column: \(bead.column), Heaven: \(bead.isHeaven), Index: \(bead.position_index)")
         print("Column value: \(column.getValue())")
+        print("🧮 Total Abacus Value: \(getTotalAbacusValue())")
     }
     
     private func checkForColumnTouch(at location: CGPoint) {
-        guard let container = abacusContainer else { return }
-        let localLocation = convert(location, to: container)
-        
-        for (index, column) in abacusColumns.enumerated() {
-            let columnX = -CGFloat(numberOfColumns - 1) * 55 / 2 + CGFloat(index) * 55
-            if abs(localLocation.x - columnX) < 30 {
-                if localLocation.y > 20 {
-                    column.toggleHeavenBead()
-                    print("Heaven bead toggled for column \(index)")
-                } else if localLocation.y < 20 {
-                    let beadIndex = Int((-localLocation.y + 20) / 28)
-                    if beadIndex >= 0 && beadIndex < 4 {
-                        column.setEarthBeadCount(beadIndex + 1)
-                        print("Earth beads set to \(beadIndex + 1) for column \(index)")
-                    }
-                }
-                return
-            }
-        }
+        // Removed fallback column touch handling - only direct bead touches are allowed
     }
 }
 #endif
