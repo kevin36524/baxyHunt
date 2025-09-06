@@ -14,10 +14,13 @@ class GameViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         
-        let scene = GameScene.newGameScene()
-
         // Present the scene
         let skView = self.view as! SKView
+        
+        let scene = GameScene.newGameScene()
+        scene.size = skView.bounds.size
+        scene.scaleMode = .aspectFill
+        
         skView.presentScene(scene)
         
         skView.ignoresSiblingOrder = true
