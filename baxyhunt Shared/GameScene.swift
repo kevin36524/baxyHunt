@@ -166,6 +166,21 @@ class GameScene: SKScene {
     private let numberOfColumns = 5
     private var abacusContainer: SKNode?
     
+    // HUD Elements
+    private var scoreLabel: SKLabelNode?
+    private var streakLabel: SKLabelNode?
+    private var timerLabel: SKLabelNode?
+    private var startNextButton: SKShapeNode?
+    private var startNextButtonLabel: SKLabelNode?
+    private var pauseButton: SKShapeNode?
+    
+    // Game State
+    private var score: Int = 0
+    private var streak: Int = 0
+    private var timeRemaining: TimeInterval = 60.0
+    private var gameTimer: Timer?
+    private var isGameStarted: Bool = false
+    
     class func newGameScene() -> GameScene {
         let scene = GameScene()
         scene.scaleMode = .aspectFill
@@ -175,6 +190,7 @@ class GameScene: SKScene {
     override func didMove(to view: SKView) {
         self.anchorPoint = CGPoint(x: 0, y: 0)
         setupAbacus()
+        setupHUD()
     }
     
     private func setupAbacus() {
@@ -211,6 +227,68 @@ class GameScene: SKScene {
         print("Abacus container position: \(abacusContainer!.position)")
     }
     
+    private func setupHUD() {
+        // Score label - positioned below safe area
+        scoreLabel = SKLabelNode(fontNamed: "Arial-Bold")
+        scoreLabel!.text = "SCORE: 0000"
+        scoreLabel!.fontSize = 18
+        scoreLabel!.fontColor = .black
+        scoreLabel!.position = CGPoint(x: 20, y: size.height - 120)
+        scoreLabel!.horizontalAlignmentMode = .left
+        addChild(scoreLabel!)
+        
+        // Streak label
+        streakLabel = SKLabelNode(fontNamed: "Arial-Bold")
+        streakLabel!.text = "STREAK: x1"
+        streakLabel!.fontSize = 18
+        streakLabel!.fontColor = .black
+        streakLabel!.position = CGPoint(x: size.width * 0.5, y: size.height - 120)
+        streakLabel!.horizontalAlignmentMode = .center
+        addChild(streakLabel!)
+        
+        // Timer label
+        timerLabel = SKLabelNode(fontNamed: "Arial-Bold")
+        timerLabel!.text = "TIME: 01:00"
+        timerLabel!.fontSize = 18
+        timerLabel!.fontColor = .black
+        timerLabel!.position = CGPoint(x: size.width - 20, y: size.height - 120)
+        timerLabel!.horizontalAlignmentMode = .right
+        addChild(timerLabel!)
+        
+        // Pause button
+        pauseButton = SKShapeNode(rectOf: CGSize(width: 50, height: 30), cornerRadius: 6)
+        pauseButton!.fillColor = .lightGray
+        pauseButton!.strokeColor = .black
+        pauseButton!.lineWidth = 2
+        pauseButton!.position = CGPoint(x: size.width - 30, y: size.height - 160)
+        pauseButton!.name = "pauseButton"
+        addChild(pauseButton!)
+        
+        let pauseLabel = SKLabelNode(fontNamed: "Arial-Bold")
+        pauseLabel.text = "||"
+        pauseLabel.fontSize = 16
+        pauseLabel.fontColor = .black
+        pauseLabel.verticalAlignmentMode = .center
+        pauseButton!.addChild(pauseLabel)
+        
+        // Start/Next button - positioned just above abacus
+        // Abacus is at size.height * 0.25, so button goes just above it
+        startNextButton = SKShapeNode(rectOf: CGSize(width: 160, height: 40), cornerRadius: 10)
+        startNextButton!.fillColor = .systemGreen
+        startNextButton!.strokeColor = .black
+        startNextButton!.lineWidth = 2
+        startNextButton!.position = CGPoint(x: size.width * 0.5, y: size.height * 0.25 + 180)
+        startNextButton!.name = "startNextButton"
+        addChild(startNextButton!)
+        
+        startNextButtonLabel = SKLabelNode(fontNamed: "Arial-Bold")
+        startNextButtonLabel!.text = "START"
+        startNextButtonLabel!.fontSize = 20
+        startNextButtonLabel!.fontColor = .white
+        startNextButtonLabel!.verticalAlignmentMode = .center
+        startNextButton!.addChild(startNextButtonLabel!)
+    }
+    
     func getTotalAbacusValue() -> Int {
         var total = 0
         for (index, column) in abacusColumns.enumerated() {
@@ -241,6 +319,20 @@ extension GameScene {
         let touchedNodes = nodes(at: location)
         
         for node in touchedNodes {
+            // Handle button touches
+            if let nodeName = node.name {
+                switch nodeName {
+                case "startNextButton":
+                    handleStartNextButtonTouch()
+                    return
+                case "pauseButton":
+                    handlePauseButtonTouch()
+                    return
+                default:
+                    break
+                }
+            }
+            
             if let bead = node as? AbacusBead {
                 handleBeadTouch(bead, touchLocation: location)
                 return
@@ -277,6 +369,97 @@ extension GameScene {
     
     private func checkForColumnTouch(at location: CGPoint) {
         // Removed fallback column touch handling - only direct bead touches are allowed
+    }
+    
+    private func handleStartNextButtonTouch() {
+        if !isGameStarted {
+            startGame()
+        } else {
+            // Handle next button logic (will be implemented in Phase 3)
+            print("Next button pressed")
+        }
+    }
+    
+    private func handlePauseButtonTouch() {
+        // Pause functionality will be expanded later
+        print("Pause button pressed")
+    }
+    
+    private func startGame() {
+        isGameStarted = true
+        startNextButtonLabel?.text = "NEXT"
+        startCountdown()
+    }
+    
+    private func startCountdown() {
+        var countdown = 3
+        let countdownLabel = SKLabelNode(fontNamed: "Arial-Bold")
+        countdownLabel.fontSize = 72
+        countdownLabel.fontColor = .red
+        countdownLabel.position = CGPoint(x: size.width * 0.5, y: size.height * 0.6)
+        countdownLabel.text = "\(countdown)"
+        addChild(countdownLabel)
+        
+        let countdownAction = SKAction.sequence([
+            SKAction.wait(forDuration: 1.0),
+            SKAction.run {
+                countdown -= 1
+                if countdown > 0 {
+                    countdownLabel.text = "\(countdown)"
+                } else {
+                    countdownLabel.text = "GO!"
+                }
+            }
+        ])
+        
+        let finalAction = SKAction.sequence([
+            SKAction.repeat(countdownAction, count: 3),
+            SKAction.wait(forDuration: 1.0),
+            SKAction.run {
+                countdownLabel.removeFromParent()
+                self.startGameTimer()
+            }
+        ])
+        
+        run(finalAction)
+    }
+    
+    private func startGameTimer() {
+        gameTimer?.invalidate()
+        timeRemaining = 60.0
+        updateTimerDisplay()
+        
+        gameTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { _ in
+            self.timeRemaining -= 1.0
+            self.updateTimerDisplay()
+            
+            if self.timeRemaining <= 0 {
+                self.endGame()
+            }
+        }
+    }
+    
+    private func updateTimerDisplay() {
+        let minutes = Int(timeRemaining) / 60
+        let seconds = Int(timeRemaining) % 60
+        timerLabel?.text = String(format: "TIME: %02d:%02d", minutes, seconds)
+    }
+    
+    private func updateScoreDisplay() {
+        scoreLabel?.text = String(format: "SCORE: %04d", score)
+    }
+    
+    private func updateStreakDisplay() {
+        let multiplier = 1 + (streak / 3)
+        streakLabel?.text = "STREAK: x\(multiplier)"
+    }
+    
+    private func endGame() {
+        gameTimer?.invalidate()
+        gameTimer = nil
+        isGameStarted = false
+        startNextButtonLabel?.text = "START"
+        print("Game ended! Final score: \(score)")
     }
 }
 #endif
